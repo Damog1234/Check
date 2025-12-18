@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GENLAYER ROLE CHECKER</title>
+    <style>
+        :root { --discord: #5865F2; --bg: #0d1117; }
+        body { font-family: 'Arial Black', sans-serif; background: var(--bg); color: white; text-align: center; padding: 15px; margin: 0; }
+        
+        #status { font-size: 0.8rem; padding: 10px; color: #ffcc00; font-family: monospace; }
+
+        .legend-box { background: #000; border: 2px solid #334155; padding: 15px; border-radius: 12px; max-width: 500px; margin: 0 auto 20px auto; text-align: left; }
+        .lg-item { display: block; font-size: 1.1rem; margin: 8px 0; font-weight: 900; border-left: 6px solid; padding-left: 15px; }
+        .mol { color: #FFFF00; border-color: #FFFF00; } 
+        .neu { color: #FF9900; border-color: #FF9900; } 
+        .syn { color: #00D2FF; border-color: #00D2FF; } 
+        .bra { color: #CC00FF; border-color: #CC00FF; } 
+        .sin { color: #33FF33; border-color: #33FF33; }
+
+        .main-card { max-width: 500px; margin: auto; background: #161b22; padding: 30px 15px; border-radius: 20px; border: 4px solid var(--discord); position: relative; }
+        input { width: 85%; padding: 15px; border-radius: 10px; border: 2px solid #334155; background: #010409; color: white; font-size: 1.2rem; margin-bottom: 15px; text-align: center; }
+        .btn-search { background: var(--discord); color: white; border: none; padding: 15px; width: 93%; border-radius: 10px; font-weight: 900; font-size: 1.3rem; cursor: pointer; text-transform: uppercase; }
+
+        #suggestions { background: #1c2128; border: 2px solid var(--discord); border-radius: 10px; position: absolute; width: 85%; left: 7.5%; z-index: 100; display: none; text-align: left; margin-top: -10px; }
+        .s-item { padding: 12px; cursor: pointer; border-bottom: 1px solid #334155; font-family: sans-serif; font-weight: bold; }
+
+        #result { margin-top: 25px; padding: 30px 15px; background: #000; border-radius: 20px; border: 8px solid #fff; display: none; }
+        .avatar { width: 120px; height: 120px; border-radius: 50%; border: 4px solid #fff; margin-bottom: 15px; }
+        .res-name { font-size: 2.5rem; font-weight: 900; display: block; text-transform: uppercase; }
+        .res-role { font-size: 2rem; font-weight: 900; display: block; margin-top: 10px; }
+        .btn-copy { background: #fff; color: #000; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: 900; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="status">📡 INITIALIZING CONNECTION...</div>
+
+    <div class="legend-box">
+        <span class="lg-item mol">MOLECULE: LVL 1-6</span>
+        <span class="lg-item neu">NEURON: LVL 7-17</span>
+        <span class="lg-item syn">SYNAPSE: LVL 18-35</span>
+        <span class="lg-item bra">BRAIN: LVL 36-53</span>
+        <span class="lg-item sin">SINGULARITY: LVL 54+</span>
+    </div>
+
+    <div class="main-card">
+        <h1>GENLAYER ROLE CHECKER</h1>
+        <input type="text" id="userInput" placeholder="ENTER USERNAME..." oninput="handleTyping()">
+        <div id="suggestions"></div>
+        <button class="btn-search" onclick="doSearch()">SEARCH 🔍</button>
+
+        <div id="result">
+            <img id="resImg" class="avatar" src="">
+            <span id="resName" class="res-name"></span>
+            <div style="font-size: 1.3rem; color: #8b949e; margin-top: 5px;">
+                RANK #<span id="resRnk"></span> | LEVEL <span id="resLvl"></span>
+            </div>
+            <span id="resRole" class="res-role"></span>
+            <button class="btn-copy" onclick="copyStats()">📋 COPY FOR DISCORD</button>
+        </div>
+    </div>
+
+    <script>
+        const SID = "1237055789441487021";
+        let players = [];
+        const status = document.getElementById('status');
+
+        async function tryFetch(proxyUrl, targetUrl) {
+            const response = await fetch(proxyUrl + encodeURIComponent(targetUrl));
+            if (!response.ok) throw new Error('Proxy failed');
+            const data = await response.json();
+            // AllOrigins wraps content in .contents, others might not
+            return data.contents ? JSON.parse(data.contents) : data;
+        }
+
+        async function init() {
+            const target = `https://mee6.xyz/api/plugins/levels/leaderboard/${SID}`;
+            const proxies = [
+                "https://api.allorigins.win/get?url=",
+                "https://api.codetabs.com/v1/proxy?quest=",
+                "https://corsproxy.io/?"
+            ];
+
+            for (let proxy of proxies) {
+                try {
+                    status.innerText = "🔄 ATTEMPTING SYNC...";
+                    const data = await tryFetch(proxy, target);
+                    if (data && data.players) {
+                        players = data.players;
+                        status.innerText = `✅ SYNCED ${players.length} USERS`;
+                        status.style.color = "#33FF33";
+                        return;
+                    }
+                } catch (e) { console.warn("Trying next proxy..."); }
+            }
+            status.innerText = "❌ CONNECTION FAILED. REFRESH PAGE.";
+            status.style.color = "#ff4444";
+        }
+
+        function getRole(lvl) {
+            if (lvl >= 54) return { n: "SINGULARITY", c: "#33FF33", cls: "sin" };
+            if (lvl >= 36) return { n: "BRAIN", c: "#CC00FF", cls: "bra" };
+            if (lvl >= 18) return { n: "SYNAPSE", c: "#00D2FF", cls: "syn" };
+            if (lvl >= 7) return { n: "NEURON", c: "#FF9900", cls: "neu" };
+            return { n: "MOLECULE", c: "#FFFF00", cls: "mol" };
+        }
+
+        function handleTyping() {
+            const val = document.getElementById('userInput').value.toLowerCase();
+            const sBox = document.getElementById('suggestions');
+            sBox.innerHTML = "";
+            if (!val || players.length === 0) { sBox.style.display = "none"; return; }
+            
+            const matches = players.filter(p => p.username.toLowerCase().includes(val)).slice(0, 5);
+            if (matches.length > 0) {
+                sBox.style.display = "block";
+                matches.forEach(p => {
+                    const div = document.createElement("div");
+                    div.className = "s-item";
+                    div.innerText = p.username;
+                    div.onclick = () => { show(p); sBox.style.display = "none"; };
+                    sBox.appendChild(div);
+                });
+            } else { sBox.style.display = "none"; }
+        }
+
+        function doSearch() {
+            const val = document.getElementById('userInput').value.toLowerCase().trim();
+            const p = players.find(x => x.username.toLowerCase() === val);
+            if (p) show(p);
+            else alert("User not found in top leaderboard data.");
+        }
+
+        function show(p) {
+            const r = getRole(p.level);
+            const res = document.getElementById('result');
+            document.getElementById('userInput').value = p.username;
+            document.getElementById('resName').innerText = p.username;
+            document.getElementById('resLvl').innerText = p.level;
+            document.getElementById('resRnk').innerText = players.indexOf(p) + 1;
+            const rEl = document.getElementById('resRole');
+            rEl.innerText = r.n;
+            rEl.style.color = r.c;
+            document.getElementById('resImg').src = p.avatar ? `https://cdn.discordapp.com/avatars/${p.id}/${p.avatar}.png` : `https://cdn.discordapp.com/embed/avatars/0.png`;
+            res.style.borderColor = r.c;
+            res.style.display = "block";
+        }
+
+        function copyStats() {
+            const name = document.getElementById('resName').innerText;
+            const lvl = document.getElementById('resLvl').innerText;
+            const rnk = document.getElementById('resRnk').innerText;
+            const role = document.getElementById('resRole').innerText;
+            const text = `🧬 **GENLAYER ROLE CHECKER**\n👤 USER: ${name}\n🏆 RANK: #${rnk} | LVL: ${lvl}\n✨ ROLE: **${role}**\n\nCheck yours: ${window.location.href}`;
+            navigator.clipboard.writeText(text);
+            alert("COPIED! 🚀");
+        }
+
+        init();
+    </script>
+</body>
+  </html>
